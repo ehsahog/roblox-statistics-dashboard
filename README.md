@@ -276,7 +276,8 @@ ROBLOX_API_KEY=... python tools/query.py <universe ID> 14 DailyActiveUsers Visit
 
 ## Contributing
 
-Issues and pull requests are welcome. The app stays one Python file with the standard library only, so it runs
+Issues and pull requests are welcome; please open pull requests against the `dev` branch. `main` only holds
+released versions, and each release tag publishes the Docker image. The app stays one Python file with the standard library only, so it runs
 anywhere without installing anything; please keep it that way. Try new Analytics queries with `tools/query.py`
 before adding them to `app.py`.
 

@@ -34,9 +34,12 @@ README are in English. Personal deployment notes live in `CLAUDE.local.md` (giti
   `assetdelivery.roblox.com` needs a login.
 
 - Docker: `docker-compose.yml` pulls `ghcr.io/ehsahog/roblox-statistics-dashboard` (built by
-  `.github/workflows/docker.yml`, amd64+arm64, `latest` from main and semver tags `v*`); `docker-compose.build.yml`
+  `.github/workflows/docker.yml`, amd64+arm64; only tags `v*` publish, as the version and `latest`); `docker-compose.build.yml`
   builds from source. The container starts as root and `drop_privileges()` chowns the data folder to `APP_UID`
   (1000) before switching user. `/healthz` is the health check.
+
+- Branches: work on `dev` (commit, push and deploy the home server from it). `main` only holds releases: merge `dev`
+  into `main`, add the version to `CHANGELOG.md` and tag `vX.Y.Z` on main, which publishes the image.
 
 ## Security rules
 - Never return an API key from any endpoint; the UI only gets `key_hint` (last four characters).
