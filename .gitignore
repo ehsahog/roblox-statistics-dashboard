@@ -1,0 +1,8 @@
+data/
+__pycache__/
+*.key
+.env
+.roblox_api_key
+CLAUDE.local.md
+tools/last.json
+verktyg/

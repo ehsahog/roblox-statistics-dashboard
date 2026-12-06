@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Roblox Stats">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" href="/icons/favicon-32.png?v=2">
+<link rel="manifest" href="/manifest.webmanifest?v=2">
+<title>Roblox Statistics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-geo@4.3.6/build/index.umd.min.js"></script>
+<style>
+  :root { --bg:#0b0c0f; --card:#16181e; --line:#262a33; --text:#eceef3; --muted:#969cab; --accent:#ff8a00;
+          --green:#3cc86e; --red:#ff6e64; --blue:#6ebeff; --yellow:#ffb000; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color:var(--accent); }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:18px 20px 6px; }
+  header img { width:36px; height:36px; border-radius:8px; background:#222; }
+  h1 { margin:0; font-size:22px; letter-spacing:.5px; }
+  h1 span { color:var(--accent); }
+  select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+  .muted { color:var(--muted); font-size:13px; }
+  main { padding:8px 16px 32px; max-width:1300px; margin:0 auto; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:22px 4px 8px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .tile .t { color:var(--muted); font-size:12px; }
+  .tile .v { font-size:28px; font-weight:700; margin-top:2px; }
+  .tile .s { color:var(--muted); font-size:12px; margin-top:2px; }
+  .live .v { color:var(--green); }
+  .charts { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:10px; }
+  .row + .charts, .charts + .row { margin-top:10px; }
+  .chart { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .chart h3 { margin:0 0 6px; font-size:14px; }
+  .chart .h { position:relative; height:220px; }
+  .note { font-size:12px; color:var(--muted); margin:-4px 0 6px; }
+  .funnel { display:flex; align-items:stretch; gap:6px; flex-wrap:wrap; }
+  .funnel .tile { flex:1; min-width:140px; }
+  .goal .bar { height:12px; background:var(--line); border-radius:6px; overflow:hidden; margin:8px 0 4px; }
+  .goal .bar div { height:100%; width:0; background:var(--accent); border-radius:6px; transition:width .4s; }
+  .goal .v small { font-size:16px; color:var(--muted); font-weight:600; }
+  .funnels { display:grid; grid-template-columns:repeat(auto-fit, minmax(440px, 1fr)); gap:10px; }
+  .funnels .chart { overflow-x:auto; }
+  .funnels td { white-space:nowrap; }
+  .funnels .users { text-align:left; width:35%; min-width:120px; }
+  .arrow { align-self:center; color:var(--accent); font-weight:700; white-space:nowrap; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  img.tn { width:96px; height:54px; object-fit:cover; border-radius:6px; vertical-align:middle; background:#222; }
+  .range { display:flex; gap:6px; margin-left:auto; align-items:center; flex-wrap:wrap; position:relative; }
+  #rangeText { margin-right:4px; }
+  #custom { position:absolute; right:0; top:calc(100% + 6px); z-index:10; display:flex; gap:8px; align-items:end; flex-wrap:wrap;
+            background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; box-shadow:0 8px 24px #0008; }
+  #custom label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); }
+  #custom input { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; color-scheme:dark; }
+  #custom .err { flex-basis:100%; color:var(--red); font-size:12px; }
+  .charts.geo { grid-template-columns:minmax(0, 2fr) minmax(260px, 1fr); }
+  .geo > .chart:first-child { display:flex; flex-direction:column; }
+  .geo .map { flex:1; min-height:360px; }
+  .mapctl { position:absolute; top:4px; right:4px; display:flex; gap:4px; z-index:2; }
+  .mapctl button { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; min-width:30px; height:30px;
+                   font:inherit; font-size:16px; line-height:1; cursor:pointer; }
+  .mapctl button:hover { border-color:var(--accent); }
+  .mapctl #mapReset { font-size:12px; padding:0 8px; }
+  .maphint { position:absolute; right:6px; bottom:2px; font-size:11px; pointer-events:none; }
+  @media (max-width:900px) { .charts.geo { grid-template-columns:1fr; } .geo .map { min-height:260px; } }
+  .chart[data-nodata="true"] .h::after { content:"No data in this period"; position:absolute; inset:0; display:flex;
+            align-items:center; justify-content:center; color:var(--muted); font-size:13px; pointer-events:none; }
+  .range button { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:5px 10px; cursor:pointer; }
+  .range button.on { background:var(--accent); color:#111; border-color:var(--accent); }
+  code { background:#0f1115; border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size:12px; }
+  .error { color:var(--red); font-size:12px; white-space:pre-wrap; }
+  .empty { max-width:560px; margin:60px auto; text-align:center; }
+  .notice { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-top:22px; }
+  [hidden] { display:none !important; }
+  @media (max-width:480px) { .funnels { grid-template-columns:1fr; } .charts { grid-template-columns:1fr; } main { padding:6px 10px 24px; } .tile .v { font-size:24px; } }
+</style>
+</head>
+<body>
+<header>
+  <img id="icon" alt="" hidden>
+  <h1 id="title">Roblox <span>Statistics</span></h1>
+  <select id="gamePick" hidden aria-label="Experience"></select>
+  <span class="muted" id="updated">loading…</span>
+  <div class="range">
+    <span class="muted" id="rangeText"></span>
+    <button data-r="1">24 h</button><button data-r="7">7 d</button><button data-r="30" class="on">30 d</button>
+    <button data-r="90">90 d</button><button data-r="custom">Custom</button>
+    <a href="/admin" class="muted">Settings</a>
+    <form id="custom" hidden>
+      <label>From <input type="date" id="cFrom" required></label>
+      <label>To <input type="date" id="cTo" required></label>
+      <button>Show</button>
+      <div class="err" id="cErr"></div>
+    </form></div>
+</header>
+<div class="empty" id="noGames" hidden>
+  <h2>No experiences yet</h2>
+  <p>Add a Roblox experience and its Open Cloud API key under <a href="/admin">Settings</a>.</p>
+</div>
+<main id="dash" hidden>
+  <!-- every data-box can be switched off per experience under Settings; settings reads the list from this page -->
+  <section id="goalBox">
+  <h2>Road to all ages <span class="muted">(Kids and Select accounts · target as of the latest day)</span></h2>
+  <div class="row" data-box="goal" data-name="Highly engaged players and target">
+    <div class="tile goal" style="grid-column:span 2"><div class="t">Highly engaged players (estimate)</div>
+      <div class="v"><span id="engNow">–</span> <small>/ <span id="engGoal">100</span></small></div>
+      <div class="bar"><div id="engBar"></div></div>
+      <div class="s" id="engNote"></div></div>
+    <div class="tile"><div class="t">Qualified players in the period</div><div class="v" id="pQual">–</div><div class="s">played long enough to count</div></div>
+    <div class="tile"><div class="t">All players in the period</div><div class="v" id="pAll">–</div><div class="s" id="pShare"></div></div>
+  </div>
+  </section>
+
+  <section>
+  <h2>Live <span class="muted">(collected every 2 minutes)</span></h2>
+  <div class="row" data-box="now" data-name="Playing now, visits, favorites, likes">
+    <div class="tile live"><div class="t">Playing now</div><div class="v" id="playing">–</div><div class="s" id="peak"></div></div>
+    <div class="tile"><div class="t">Total visits</div><div class="v" id="visits">–</div><div class="s" id="visits24"></div></div>
+    <div class="tile"><div class="t">Favorites</div><div class="v" id="fav">–</div></div>
+    <div class="tile"><div class="t">Likes</div><div class="v" id="likes">–</div><div class="s" id="votes"></div></div>
+  </div>
+  <div class="charts" style="margin-top:10px">
+    <div class="chart" data-box="live"><h3>Players online</h3><div class="note" id="liveNote"></div><div class="h"><canvas id="cLive"></canvas></div></div>
+    <div class="chart" data-box="visits-hour"><h3 id="visitsTitle">Visits per hour</h3><div class="h"><canvas id="cVisitsH"></canvas></div></div>
+  </div>
+  </section>
+
+  <div class="notice" id="noKey" hidden>No Open Cloud API key for this experience, so only live data is collected.
+    Add one under <a href="/admin">Settings</a> to get daily, hourly and economy statistics.</div>
+
+  <div id="needsKey">
+  <section>
+  <h2>From impression to play <span class="muted">(unique players in the period · Roblox data lags 1–3 days)</span></h2>
+  <div class="funnel" data-box="funnel" data-name="Saw, clicked, played, qualified">
+    <div class="tile"><div class="t">Saw the experience</div><div class="v" id="imp">–</div></div>
+    <div class="arrow" id="cvr1">→</div>
+    <div class="tile"><div class="t">Clicked</div><div class="v" id="click">–</div></div>
+    <div class="arrow" id="cvr2">→</div>
+    <div class="tile"><div class="t">Started playing</div><div class="v" id="play">–</div></div>
+    <div class="arrow" id="cvr3">→</div>
+    <div class="tile"><div class="t">Qualified play</div><div class="v" id="qual">–</div></div>
+  </div>
+  </section>
+
+  <!-- Roblox Ads campaigns and where players come from; hidden while there is no data -->
+  <section id="ads">
+  <h2>Ads and player sources</h2>
+  <div class="row" data-box="ads" data-name="Ad spend, clicks and cost per player">
+    <div class="tile"><div class="t">Ad spend</div><div class="v" id="adSpend">–</div><div class="s" id="adSpendDay"></div></div>
+    <div class="tile"><div class="t">Ad impressions</div><div class="v" id="adImp">–</div><div class="s" id="adCtr"></div></div>
+    <div class="tile"><div class="t">Ad clicks</div><div class="v" id="adClk">–</div><div class="s" id="adCpc"></div></div>
+    <div class="tile"><div class="t">Players from ads</div><div class="v" id="adPlay">–</div><div class="s" id="adCpp"></div></div>
+    <div class="tile"><div class="t">Qualified from ads</div><div class="v" id="adQual">–</div><div class="s" id="adCpq"></div></div>
+  </div>
+  <div class="charts">
+    <div class="chart" data-box="ad-spend"><h3>Ad spend and clicks per day</h3><div class="h"><canvas id="cAds"></canvas></div></div>
+    <div class="chart" data-box="sources"><h3>Players by source</h3><div class="h"><canvas id="cSrc"></canvas></div></div>
+    <div class="chart" data-box="ad-table" data-name="Per ad: impressions, clicks, spend" style="grid-column:1 / -1; overflow-x:auto">
+      <h3>Per ad</h3>
+      <table id="tAds"><thead><tr><th>Ad</th><th>Campaign</th><th>Running</th><th>Impressions</th><th>Clicks</th>
+        <th>Click-through</th><th>Spend</th><th>Cost per click</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  </section>
+
+  <section>
+  <h2>Players by country <span class="muted">(unique players in the period · Roblox data lags 1–3 days)</span></h2>
+  <div class="charts geo">
+    <div class="chart" data-box="country-map" data-name="Map of players by country"><div class="h map">
+      <div class="mapctl"><button id="mapIn" aria-label="Zoom in" title="Zoom in">+</button><button id="mapOut" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="mapReset" hidden>Reset</button></div>
+      <canvas id="cMap"></canvas>
+      <div class="maphint muted">Zoom with the buttons, Ctrl + scroll, a double click or a pinch · drag to move</div></div></div>
+    <div class="chart" data-box="country-list" data-name="Top countries"><h3>Top countries <span class="muted" id="countryCount"></span></h3>
+      <table id="tCountry"><thead><tr><th>Country</th><th>Players</th><th>Share</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  </section>
+
+  <section>
+  <h2>Funnels <span class="muted" id="funnelSpan"></span></h2>
+  <div class="funnels" id="funnels" data-box="funnels" data-name="Funnel steps, conversion and churn"></div>
+  </section>
+
+  <section>
+  <h2>Daily <span class="muted">(Roblox daily data lags 1–3 days)</span></h2>
+  <div class="charts">
+    <div class="chart" data-box="impressions"><h3>Impressions and clicks</h3><div class="note">Bars = unique users (left axis) · green dashed line = click-through rate (right axis). With few impressions the rate jumps between 0 and 100 %.</div><div class="h"><canvas id="cImp"></canvas></div></div>
+    <div class="chart" data-box="dau"><h3>Daily active users and visits</h3><div class="h"><canvas id="cDau"></canvas></div></div>
+    <div class="chart" data-box="platform"><h3>Players by platform</h3><div class="h"><canvas id="cPlat"></canvas></div></div>
+    <div class="chart" data-box="new-returning"><h3>New and returning</h3><div class="h"><canvas id="cNew"></canvas></div></div>
+    <div class="chart" data-box="playtime"><h3>Play time (minutes)</h3><div class="h"><canvas id="cTime"></canvas></div></div>
+    <div class="chart" data-box="retention"><h3>Retention</h3><div class="h"><canvas id="cRet"></canvas></div></div>
+    <div class="chart" data-box="revenue"><h3>Revenue (Robux)</h3><div class="h"><canvas id="cRev"></canvas></div></div>
+    <div class="chart" data-box="age"><h3>Age groups</h3><div class="h"><canvas id="cAge"></canvas></div></div>
+  </div>
+  </section>
+
+  <section id="economy">
+  <h2>In-game economy <span class="muted">(selected period)</span></h2>
+  <div class="charts">
+    <div class="chart" data-box="most-bought"><h3>Most bought</h3><table id="tSink"><thead><tr><th>Item</th><th>Count</th><th>Amount</th></tr></thead><tbody></tbody></table></div>
+    <div class="chart" data-box="money-sources"><h3>Where the money comes from</h3><table id="tSource"><thead><tr><th>Source</th><th>Count</th><th>Amount</th></tr></thead><tbody></tbody></table></div>
+    <div class="chart" data-box="categories"><h3>Money in and out per category</h3><div class="h"><canvas id="cCat"></canvas></div></div>
+    <div class="chart" data-box="wallet"><h3>Average wallet and money flow per hour</h3><div class="h"><canvas id="cWallet"></canvas></div></div>
+  </div>
+  </section>
+
+  <section>
+  <h2>Robux by product <span class="muted">(selected period)</span></h2>
+  <div class="chart" data-box="robux" data-name="Robux by product"><table id="tRobux"><thead><tr><th>Product</th><th>Robux</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+  <h2>Thumbnails <span class="muted">(selected period)</span></h2>
+  <div class="chart" data-box="thumbnails" data-name="Thumbnails"><table id="tThumb"><thead><tr><th>Image</th><th>Impressions</th><th>Plays</th><th>Rate</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- Roblox only offers performance metrics for some experiences; hidden while there is no data -->
+  <section id="perf">
+  <h2>Stability</h2>
+  <div class="charts">
+    <div class="chart" data-box="crashes"><h3>Crashes per day</h3><div class="h"><canvas id="cCrash"></canvas></div></div>
+    <div class="chart" data-box="crash-rate"><h3>Players crashing within 15 min</h3><div class="h"><canvas id="cCrashRate"></canvas></div></div>
+    <div class="chart" data-box="memory"><h3>Client memory (average)</h3><div class="h"><canvas id="cMem"></canvas></div></div>
+  </div>
+  </section>
+  </div>
+  <p class="muted" id="status"></p>
+  <p class="error" id="errors"></p>
+</main>
+<script>
+const PALETTE = ["#ff8a00", "#6ebeff", "#3cc86e", "#ffb000", "#c88cff", "#ff6e64", "#4fd1c5", "#e5e7eb"];
+Chart.defaults.color = "#969cab";
+Chart.defaults.borderColor = "#262a33";
+Chart.defaults.font.family = "system-ui, -apple-system, Segoe UI, sans-serif";
+let games = [], game = null, gen = 0;
+// the selected period: key "1" (24 h), "7", "30", "90" (days) or "custom"; from/to in ms, to exclusive
+const DAY = 864e5;
+let range = {};
+const charts = {};
+const $ = id => document.getElementById(id);
+const num = (v, d = 0) => v == null ? "–" : Number(v).toLocaleString("en-US", { maximumFractionDigits: d });
+const pct = v => v == null ? "–" : (v * 100).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " %";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const getJson = u => fetch(u).then(r => r.json());
+const api = (path, p = {}) => getJson(path + "?" + new URLSearchParams({ ...p, game: game.universe }));
+
+function draw(id, type, labels, datasets, opt = {}) {
+  const ds = datasets.map((d, i) => ({ borderWidth: 2, pointRadius: labels.length > 40 ? 0 : 2, tension: .25,
+    borderColor: d.color || PALETTE[i % PALETTE.length], backgroundColor: (d.color || PALETTE[i % PALETTE.length]) + (type === "bar" ? "cc" : "33"),
+    fill: d.fill ?? false, ...d }));
+  const box = $(id).closest(".chart");
+  if (box) box.dataset.nodata = !labels.length || !ds.some(d => d.data.some(v => v != null && v !== 0));
+  if (charts[id]) { charts[id].data.labels = labels; charts[id].data.datasets = ds; charts[id].update("none"); return; }
+  charts[id] = new Chart($(id), { type, data: { labels, datasets: ds },
+    options: { maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: ds.length > 1, labels: { boxWidth: 12 } },
+        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.dataset.fmt ? c.dataset.fmt(c.raw) : num(c.raw, 2)}` } } },
+      scales: { x: { stacked: !!opt.stack, ticks: { maxTicksLimit: 8 } }, y: { stacked: !!opt.stack, beginAtZero: true, ...(opt.y || {}) },
+        ...(opt.y2 ? { y2: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, ...opt.y2 } } : {}) } } });
+}
+
+const utcDay = ms => Math.floor(ms / DAY) * DAY;
+const isoT = ms => new Date(ms).toISOString();
+// daily rows are stamped at UTC midnight, so a period starting mid-day includes that whole day
+const metric = (name, opt = {}) => api("/api/metric", { name, gran: opt.gran || "OneDay", dim: opt.dim || "",
+  ...(opt.days ? { days: opt.days } : { from: isoT((opt.gran || "OneDay") === "OneDay" ? utcDay(range.from) : range.from), to: isoT(range.to) }) });
+// totals over the period that Roblox has to count itself (unique players, funnels); the server asks on demand and caches
+const span = () => ({ from: isoT(range.from), ...(range.key === "custom" ? { to: isoT(range.to) } : {}) });
+const unique = (name, dim = "") => api("/api/unique", { name, dim, ...span() }).then(r => r.values && Object.keys(r.values).length ? r.values : null).catch(() => null);
+
+function setRange(key, from, to) {
+  const now = Date.now(), today = utcDay(now);
+  if (key === "1") { to = now; from = now - DAY; }
+  else if (key !== "custom") { from = today - +key * DAY; to = today + DAY; }
+  range = { key, from, to };
+  document.querySelectorAll(".range button[data-r]").forEach(b => b.classList.toggle("on", b.dataset.r === key));
+  const d = ms => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  $("rangeText").textContent = key === "1" ? "last 24 hours" : `${d(from)} – ${d(to - 1)}`;
+  const url = new URL(location);
+  url.searchParams.set("range", key);
+  for (const [k, v] of [["from", from], ["to", to - DAY]]) key === "custom" ? url.searchParams.set(k, isoT(v).slice(0, 10)) : url.searchParams.delete(k);
+  history.replaceState(null, "", url);
+}
+// presets follow the clock; a custom period stays put
+const slide = () => { if (range.key !== "custom") setRange(range.key); };
+// rows -> { labels, series: {val: [..]} }
+function series(rows, cut = 10) {
+  const times = [...new Set(rows.map(r => r.time))].sort();
+  const per = {};
+  for (const r of rows) (per[r.val || "Total"] ??= {})[r.time] = r.value;
+  return { labels: times.map(t => t.slice(5, cut)), times,
+           series: Object.fromEntries(Object.entries(per).map(([k, m]) => [k, times.map(t => m[t] ?? null)])) };
+}
+const first = s => Object.values(s.series)[0] || [];
+const at = (rows, t) => rows.find(r => r.time === t)?.value ?? null;
+const sum = rows => rows.reduce((m, r) => (m[r.val] = (m[r.val] || 0) + r.value, m), {});
+
+async function live() {
+  const g = gen;
+  // bucket size so a chart has at most ~400 points; visits per hour up to two days, per day after that
+  const end = Math.min(range.to, Date.now()), secs = (end - range.from) / 1000;
+  const B = [300, 900, 1800, 3600, 10800, 21600, 43200, 86400].find(b => secs / b <= 400) || 86400;
+  const [s, lv] = await Promise.all([api("/api/summary"),
+    api("/api/live", { from: Math.floor(range.from / 1000), to: Math.ceil(end / 1000), bucket: B })]);
+  if (g !== gen) return;
+  const rows = lv.rows || [], bucket = lv.bucket || B, l = s.live || {};
+  const short = secs <= 2 * 86400;
+  const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const date = t => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const label = t => short ? clock(t) : bucket >= 86400 ? date(t) : `${date(t)} ${clock(t)}`;
+  // gains of the cumulative visit counter per bucket
+  const gain = rows.map((r, i) => Math.max(0, r.visits - (i && rows[i - 1].ts === r.ts - bucket ? rows[i - 1].visits : r.visits_min)));
+  $("playing").textContent = num(l.playing);
+  $("peak").textContent = rows.length ? `peak in the period: ${num(Math.max(...rows.map(r => r.playing ?? 0)))}` : "";
+  $("visits").textContent = num(l.visits);
+  $("visits24").textContent = rows.length ? `+${num(gain.reduce((a, b) => a + b, 0))} in the period` : "";
+  $("fav").textContent = num(l.favorites);
+  const votes = (l.up || 0) + (l.down || 0);
+  $("likes").textContent = votes ? pct(l.up / votes) : "–";
+  $("votes").textContent = `👍 ${num(l.up)}  👎 ${num(l.down)}`;
+  // the whole period in buckets; gaps where nothing was measured
+  const first = Math.floor(range.from / 1000 / bucket) * bucket, last = Math.floor(end / 1000 / bucket) * bucket;
+  const byTs = Object.fromEntries(rows.map(r => [r.ts, r.playing]));
+  const ticks = []; for (let t = first; t <= last; t += bucket) ticks.push(t);
+  draw("cLive", "line", ticks.map(label), [{ label: bucket > 300 ? "Most online" : "Online", data: ticks.map(t => byTs[t] ?? null),
+    fill: true, color: "#3cc86e", pointRadius: 0, spanGaps: false }], { y: { ticks: { precision: 0 } } });
+  const firstTs = rows.length ? rows[0].ts : null;
+  $("liveNote").textContent = firstTs && firstTs > range.from / 1000 + 2 * bucket
+    ? `Collection started ${new Date(firstTs * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} – empty before that.` : "";
+  // visits per hour (short periods) or per day
+  const VB = short ? 3600 : 86400, per = {};
+  const vKey = t => { const d = new Date(t * 1000); VB === 3600 ? d.setMinutes(0, 0, 0) : d.setHours(0, 0, 0, 0); return d.getTime() / 1000; };
+  rows.forEach((r, i) => { const k = vKey(r.ts); per[k] = (per[k] || 0) + gain[i]; });
+  const vt = Object.keys(per).map(Number).sort((a, b) => a - b);
+  $("visitsTitle").textContent = short ? "Visits per hour" : "Visits per day";
+  draw("cVisitsH", "bar", vt.map(t => short ? clock(t) : date(t)), [{ label: "Visits", data: vt.map(t => per[t]) }]);
+  const st = s.status || {};
+  $("updated").textContent = `updated ${new Date().toLocaleTimeString()}`;
+  $("status").textContent =
+    `Last fetch – live: ${st.live?.slice(11, 16) || "–"} · hourly: ${st.hour?.slice(11, 16) || "–"} · daily: ${st.day?.slice(11, 16) || "–"} (UTC)`;
+}
+
+const GOAL = 100;  // Creator Hub → Manage audience: "Reach 100 highly engaged players"
+async function totals() {
+  const g = gen;
+  for (const id of ["imp", "click", "play", "qual", "pQual", "pAll"]) $(id).textContent = "…";
+  for (const id of ["cvr1", "cvr2", "cvr3"]) $(id).textContent = "→";
+  $("pShare").textContent = "";
+  const [vi, cl, pl, qu] = (await Promise.all(["UniqueUsersWithImpressions", "UniqueUsersWithClicks",
+    "UniqueUsersWithPlaySessions", "QualifiedUniqueUsersWithPlaySessions"].map(n => unique(n)))).map(v => v ? v.total ?? 0 : null);
+  if (g !== gen) return;
+  $("imp").textContent = num(vi);
+  $("click").textContent = num(cl);
+  $("play").textContent = $("pAll").textContent = num(pl);
+  $("qual").textContent = $("pQual").textContent = num(qu);
+  const share = (a, b) => (a != null && b) ? `→ ${pct(a / b)}` : "→";
+  $("cvr1").textContent = share(cl, vi);
+  $("cvr2").textContent = share(pl, cl);
+  $("cvr3").textContent = share(qu, pl);
+  $("pShare").textContent = pl && qu != null ? `${pct(qu / pl)} qualified` : "";
+}
+if (window.ChartGeo) Chart.register(ChartGeo.ChoroplethController, ChartGeo.GeoFeature, ChartGeo.ProjectionScale,
+  ChartGeo.ColorScale, ChartGeo.ColorLogarithmicScale);
+// Roblox does not publish the "highly engaged" metric. Monthly active users who played on 2+ of the last 7 days
+// (engagement level Medium or High) match Creator Hub's number within a few players, a day or two behind.
+async function engaged() {
+  const g = gen;
+  const rows = await metric("MonthlyActiveUsers", { dim: "UserSegmentationEngagementLevel", days: 30 });
+  if (g !== gen) return;
+  const per = {};
+  for (const r of rows) if (r.val === "Medium" || r.val === "High") per[r.time] = (per[r.time] || 0) + r.value;
+  const times = Object.keys(per).sort(), last = times.at(-1), now = last ? per[last] : null;
+  $("engGoal").textContent = num(GOAL);
+  $("engNow").textContent = num(now);
+  $("engBar").style.width = now == null ? "0" : Math.min(100, now / GOAL * 100) + "%";
+  let note = now == null ? "Waiting for the first daily fetch…" : now >= GOAL ? "Target reached – check Manage audience in Creator Hub."
+    : `${num(GOAL - now)} to go · as of ${last.slice(0, 10)}`;
+  const weekAgo = new Date(Date.parse(last) - 7 * 864e5).toISOString();
+  const week = times.find(t => t >= weekAgo);
+  const growth = week && week !== last ? (now - per[week]) / ((Date.parse(last) - Date.parse(week)) / 864e5) : 0;
+  if (now != null && now < GOAL && growth > 0) note += ` · at this pace about ${num(Math.ceil((GOAL - now) / growth))} days`;
+  $("engNote").textContent = note;
+}
+
+const SOURCE = { SponsoredAds: "Sponsored ads", SearchAds: "Search ads", HomeRecommendation: "Home recommendations",
+  ContinueToPlay: "Continue playing", Search: "Search", Friends: "Friends", Others: "Other" };
+const usd = v => v == null ? "–" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) < 1 ? 3 : 2 });
+async function ads() {
+  const g = gen;
+  for (const id of ["adPlay", "adQual"]) $(id).textContent = "…";
+  const [spend, imp, clk, plays] = await Promise.all([
+    metric("SponsoredAdsSpendUsd", { dim: "CampaignId,AdId" }), metric("SponsoredAdsImpressions", { dim: "CampaignId,AdId" }),
+    metric("SponsoredAdsClicks", { dim: "CampaignId,AdId" }), metric("UniqueUsersWithPlaySessions", { dim: "AcquisitionSource" })]);
+  if (g !== gen) return;
+  $("ads").dataset.empty = ![spend, imp, plays].some(a => a.some(r => r.value));
+  applyBoxes();
+  const total = rows => rows.reduce((a, r) => a + r.value, 0);
+  const S = total(spend), I = total(imp), C = total(clk);
+  const dayCount = new Set(spend.filter(r => r.value).map(r => r.time)).size;
+  const per = (n, what) => n ? `${usd(S / n)} per ${what}` : "";
+  $("adSpend").textContent = usd(S);
+  $("adSpendDay").textContent = dayCount ? `${usd(S / dayCount)} per day over ${dayCount} days` : "";
+  $("adImp").textContent = num(I);
+  $("adCtr").textContent = I ? `${pct(C / I)} click-through` : "";
+  $("adClk").textContent = num(C);
+  $("adCpc").textContent = per(C, "click");
+  // campaign and ad IDs can be given names under Labels in Settings; rows have val "campaignId|adId"
+  const L = game.labels || {}, camp = id => L[id] || `Campaign ${id.slice(0, 8)}`, ad = id => L[id] || `Ad ${id.slice(0, 8)}`;
+  const sA = series([...spend, ...clk].map(r => ({ ...r, val: "" })));
+  const byCamp = {};
+  for (const r of spend) { const m = byCamp[r.val.split("|")[0]] ??= {}; m[r.time] = (m[r.time] || 0) + r.value; }
+  draw("cAds", "bar", sA.labels, [
+    ...Object.entries(byCamp).map(([id, m]) => ({ label: camp(id), data: sA.times.map(t => m[t] ?? 0), fmt: usd, order: 2 })),
+    { label: "Clicks", type: "line", data: sA.times.map(t => clk.filter(r => r.time === t).reduce((a, r) => a + r.value, 0)),
+      yAxisID: "y2", color: "#e5e7eb", borderDash: [5, 4], order: 1 }],
+    { stack: true, y: { title: { display: true, text: "USD" }, ticks: { callback: v => "$" + v } },
+      y2: { title: { display: true, text: "clicks" }, ticks: { precision: 0 } } });
+  const per_ad = {};
+  for (const [rows, f] of [[imp, "i"], [clk, "c"], [spend, "s"]]) for (const r of rows) {
+    const a = per_ad[r.val] ??= { i: 0, c: 0, s: 0, from: null, to: null };
+    a[f] += r.value;
+    if (r.value) { a.from = !a.from || r.time < a.from ? r.time : a.from; a.to = !a.to || r.time > a.to ? r.time : a.to; }
+  }
+  const adRows = Object.entries(per_ad).filter(([, a]) => a.i || a.s).sort(([, a], [, b]) => (b.to || "").localeCompare(a.to || ""));
+  $("tAds").tBodies[0].innerHTML = adRows.length ? adRows.map(([k, a]) => {
+    const [c, id] = k.split("|");
+    return `<tr><td title="${esc(id || "")}">${esc(ad(id || k))}</td><td title="${esc(c)}">${esc(camp(c))}</td>
+      <td>${a.from ? `${a.from.slice(5, 10)} – ${a.to.slice(5, 10)}` : "–"}</td><td>${num(a.i)}</td><td>${num(a.c)}</td>
+      <td>${a.i ? pct(a.c / a.i) : "–"}</td><td>${usd(a.s)}</td><td>${a.c ? usd(a.s / a.c) : "–"}</td></tr>`;
+  }).join("") : `<tr><td colspan="8" class="muted">No ads in this period</td></tr>`;
+  const sS = series(plays);
+  const order = k => k === "SponsoredAds" ? "0" : k;
+  draw("cSrc", "bar", sS.labels, Object.entries(sS.series).sort(([a], [b]) => order(a).localeCompare(order(b)))
+    .map(([k, v]) => ({ label: SOURCE[k] || k, data: v })), { stack: true, y: { ticks: { precision: 0 } } });
+  // unique players over the period (a daily sum would count returning players again)
+  const fromAds = v => v ? (v.SponsoredAds || 0) + (v.SearchAds || 0) : null;
+  const [P, Q] = (await Promise.all(["UniqueUsersWithPlaySessions", "QualifiedUniqueUsersWithPlaySessions"]
+    .map(n => unique(n, "AcquisitionSource")))).map(fromAds);
+  if (g !== gen) return;
+  $("adPlay").textContent = num(P);
+  $("adCpp").textContent = P ? per(P, "player") : "";
+  $("adQual").textContent = num(Q);
+  $("adCpq").textContent = Q ? per(Q, "qualified player") : "";
+}
+
+// Roblox gives ISO 3166 alpha-2 codes; the world-atlas map uses ISO numeric ids
+const ISO_NUM = Object.fromEntries("AE784,AF004,AL008,AM051,AO024,AQ010,AR032,AT040,AU036,AZ031,BA070,BD050,BE056,BF854,BG100,BI108,BJ204,BN096,BO068,BR076,BS044,BT064,BW072,BY112,BZ084,CA124,CD180,CF140,CG178,CH756,CI384,CL152,CM120,CN156,CO170,CR188,CU192,CY196,CZ203,DE276,DJ262,DK208,DO214,DZ012,EC218,EE233,EG818,EH732,ER232,ES724,ET231,FI246,FJ242,FK238,FR250,GA266,GB826,GE268,GH288,GL304,GM270,GN324,GQ226,GR300,GT320,GW624,GY328,HN340,HR191,HT332,HU348,ID360,IE372,IL376,IN356,IQ368,IR364,IS352,IT380,JM388,JO400,JP392,KE404,KG417,KH116,KP408,KR410,KW414,KZ398,LA418,LB422,LK144,LR430,LS426,LT440,LU442,LV428,LY434,MA504,MD498,ME499,MG450,MK807,ML466,MM104,MN496,MR478,MW454,MX484,MY458,MZ508,NA516,NC540,NE562,NG566,NI558,NL528,NO578,NP524,NZ554,OM512,PA591,PE604,PG598,PH608,PK586,PL616,PR630,PS275,PT620,PY600,QA634,RO642,RS688,RU643,RW646,SA682,SB090,SD729,SE752,SI705,SK703,SL694,SN686,SO706,SR740,SS728,SV222,SY760,SZ748,TD148,TF260,TG768,TH764,TJ762,TL626,TM795,TN788,TR792,TT780,TW158,TZ834,UA804,UG800,US840,UY858,UZ860,VE862,VN704,VU548,YE887,ZA710,ZM894,ZW716".split(",").map(x => [x.slice(0, 2), x.slice(2)]));
+const regionName = (() => {
+  try { const d = new Intl.DisplayNames(["en"], { type: "region" }); return c => { try { return d.of(c) || c; } catch { return c; } }; }
+  catch { return c => c; }
+})();
+let worldMap = null;  // promise of the country shapes, fetched once
+async function countries() {
+  const g = gen;
+  $("tCountry").tBodies[0].innerHTML = `<tr><td colspan="3" class="muted">Loading…</td></tr>`;
+  $("countryCount").textContent = "";
+  const vals = await unique("DailyActiveUsers", "Country") || {};
+  if (g !== gen) return;
+  const total = Object.values(vals).reduce((a, b) => a + b, 0), list = Object.entries(vals).sort((a, b) => b[1] - a[1]);
+  $("countryCount").textContent = list.length ? `(${list.length} countries)` : "";
+  $("tCountry").tBodies[0].innerHTML = list.length ? list.slice(0, 15).map(([c, n]) =>
+    `<tr><td>${esc(regionName(c))}</td><td>${num(n)}</td><td>${pct(n / total)}</td></tr>`).join("")
+    : `<tr><td colspan="3" class="muted">No data in this period</td></tr>`;
+  $("cMap").closest(".chart").dataset.nodata = !total;
+  worldMap ??= getJson("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json")
+    .then(t => ChartGeo.topojson.feature(t, t.objects.countries).features.filter(f => f.properties.name !== "Antarctica"))
+    .catch(e => { worldMap = null; throw e; });
+  const world = await worldMap;
+  if (g !== gen) return;
+  const byNum = {};
+  for (const [c, n] of list) if (ISO_NUM[c]) byNum[ISO_NUM[c]] = n;
+  const labels = world.map(f => f.properties.name);
+  const ds = { label: "Players", data: world.map(f => ({ feature: f, value: byNum[f.id] ?? null })),
+    borderColor: "#0b0c0f", borderWidth: 0.5, hoverBorderColor: "#eceef3", hoverBorderWidth: 1 };
+  if (charts.cMap) { charts.cMap.data.labels = labels; charts.cMap.data.datasets = [ds]; charts.cMap.update("none"); return; }
+  charts.cMap = new Chart($("cMap"), { type: "choropleth", data: { labels, datasets: [ds] },
+    options: { maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        title: items => items[0].chart.data.labels[items[0].dataIndex],
+        label: c => c.raw.value == null ? "No players" : `${num(c.raw.value)} players` } } },
+      scales: { projection: { axis: "x", projection: "equalEarth", projectionScale: 1, projectionOffset: [0, 0] },
+        // logarithmic, since one country often has many times more players than the rest
+        color: { axis: "x", type: "colorLogarithmic", missing: "#20232b",
+          interpolate: t => `rgba(255, 138, 0, ${0.18 + 0.82 * t})`,
+          legend: { position: "bottom-left", align: "right" }, ticks: { color: "#969cab", callback: v => [1, 10, 100, 1000, 10000].includes(v) ? num(v) : "" } } } } });
+  mapZoom(charts.cMap);
+}
+
+// zoom and pan for the map: chartjs-chart-geo has none of its own, but its projection takes an extra scale and offset
+function mapZoom(chart) {
+  const c = chart.canvas, opt = () => chart.options.scales.projection;
+  const zoomAt = (factor, mx, my) => {
+    const o = opt(), z = o.projectionScale, z2 = Math.min(20, Math.max(1, z * factor)), r = z2 / z;
+    const [cx, cy] = chart.scales.projection.projection.translate(), off = o.projectionOffset;
+    o.projectionScale = z2;
+    // keep the point under the mouse (or between the fingers) in place
+    o.projectionOffset = z2 === 1 ? [0, 0] : [off[0] + (1 - r) * (mx - cx), off[1] + (1 - r) * (my - cy)];
+    zoomed();
+  };
+  const zoomed = () => {
+    const z = opt().projectionScale;
+    $("mapReset").hidden = z === 1;
+    // at full size one finger scrolls the page; zoomed in it moves the map
+    c.style.touchAction = z > 1 ? "none" : "pan-x pan-y";
+    c.style.cursor = z > 1 ? "grab" : "";
+    chart.update("none");
+  };
+  const middle = () => { const a = chart.chartArea; return [(a.left + a.right) / 2, (a.top + a.bottom) / 2]; };
+  $("mapIn").onclick = () => zoomAt(2, ...middle());
+  $("mapOut").onclick = () => zoomAt(0.5, ...middle());
+  $("mapReset").onclick = () => { opt().projectionScale = 1; opt().projectionOffset = [0, 0]; zoomed(); };
+  c.addEventListener("dblclick", e => zoomAt(2, e.offsetX, e.offsetY));
+  // plain scrolling keeps scrolling the page; Ctrl + scroll (and a trackpad pinch, which sends it) zooms
+  c.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoomAt(Math.exp(-e.deltaY / 200), e.offsetX, e.offsetY);
+  }, { passive: false });
+  const pts = new Map();
+  c.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.offsetX, e.offsetY]); c.setPointerCapture(e.pointerId); });
+  c.addEventListener("pointermove", e => {
+    const prev = pts.get(e.pointerId);
+    if (!prev) return;
+    const cur = [e.offsetX, e.offsetY];
+    pts.set(e.pointerId, cur);
+    if (pts.size === 2) {  // pinch
+      const other = [...pts].find(([id]) => id !== e.pointerId)[1];
+      const d0 = Math.hypot(prev[0] - other[0], prev[1] - other[1]), d1 = Math.hypot(cur[0] - other[0], cur[1] - other[1]);
+      if (d0 > 0) zoomAt(d1 / d0, (cur[0] + other[0]) / 2, (cur[1] + other[1]) / 2);
+      return;
+    }
+    const o = opt();
+    if (o.projectionScale <= 1) return;
+    o.projectionOffset = [o.projectionOffset[0] + cur[0] - prev[0], o.projectionOffset[1] + cur[1] - prev[1]];
+    c.style.cursor = "grabbing";
+    chart.update("none");
+  });
+  for (const ev of ["pointerup", "pointercancel"]) c.addEventListener(ev, e => {
+    pts.delete(e.pointerId);
+    c.style.cursor = opt().projectionScale > 1 ? "grab" : "";
+  });
+  zoomed();
+}
+
+async function daily() {
+  const g = gen;
+  const [imp, cvr, click, play, qual, dau, visits, plat, isNew, sess, ptime, d1, d7, rev, revSrc, age] = await Promise.all([
+    metric("UniqueUsersWithImpressions"), metric("ImpressionCVR"), metric("UniqueUsersWithClicks"),
+    metric("UniqueUsersWithPlaySessions"), metric("QualifiedUniqueUsersWithPlaySessions"),
+    metric("DailyActiveUsers"), metric("Visits"), metric("DailyActiveUsers", { dim: "Platform" }),
+    metric("DailyActiveUsers", { dim: "IsNewUser" }), metric("AverageSessionLengthMinutes"),
+    metric("AveragePlayTimeMinutesPerDAU"), metric("ForwardD1Retention"), metric("ForwardD7Retention"),
+    metric("DailyRevenue"), metric("DailyRevenue", { dim: "RevenueSource" }), metric("DailyActiveUsers", { dim: "AgeGroupV2" })]);
+  if (g !== gen) return;
+  const sI = series(imp);
+  draw("cImp", "bar", sI.labels, [
+    { label: "Saw it (unique)", data: first(sI), color: "#4a6fa5", order: 2 },
+    { label: "Clicked (unique)", data: sI.times.map(t => at(click, t) ?? 0), color: "#ff8a00", order: 2 },
+    { label: "Click-through rate", type: "line", data: sI.times.map(t => at(cvr, t)), yAxisID: "y2",
+      color: "#3cc86e", borderDash: [5, 4], pointRadius: 3, tension: 0, order: 1, fmt: pct }],
+    { y: { title: { display: true, text: "users" }, ticks: { precision: 0 } },
+      y2: { max: 1, title: { display: true, text: "click-through rate" }, ticks: { callback: v => (v * 100).toFixed(0) + " %" } } });
+  const sD = series(dau);
+  draw("cDau", "line", sD.labels, [{ label: "Daily active users", data: first(sD), fill: true },
+    { label: "Visits", data: sD.times.map(t => at(visits, t)) }]);
+  const sP = series(plat);
+  draw("cPlat", "bar", sP.labels, Object.entries(sP.series).map(([k, v]) => ({ label: k, data: v })), { stack: true });
+  const sN = series(isNew);
+  draw("cNew", "bar", sN.labels, Object.entries(sN.series).map(([k, v]) => ({ label: { true: "New", false: "Returning" }[k] || k, data: v })), { stack: true });
+  const sS = series(sess);
+  draw("cTime", "line", sS.labels, [{ label: "Per session", data: first(sS) }, { label: "Per player and day", data: sS.times.map(t => at(ptime, t)) }]);
+  const sR = series(d1);
+  draw("cRet", "line", sR.labels, [{ label: "Day 1", data: first(sR) }, { label: "Day 7", data: sR.times.map(t => at(d7, t)) }],
+    { y: { ticks: { callback: v => (v * 100).toFixed(0) + " %" } } });
+  const sK = series(revSrc), sRev = series(rev);
+  draw("cRev", "bar", sK.labels.length ? sK.labels : sRev.labels,
+    sK.labels.length ? Object.entries(sK.series).map(([k, v]) => ({ label: k, data: v })) : [{ label: "Robux", data: first(sRev) }], { stack: true });
+  const sA = series(age);
+  draw("cAge", "bar", sA.labels, Object.entries(sA.series).map(([k, v]) => ({ label: k, data: v })), { stack: true });
+}
+
+// one colour per operating system, the same in all stability charts
+const OS_COLOR = { Android: "#3cc86e", iOS: "#6ebeff", PlayStation: "#c88cff", Windows: "#ff8a00", Xbox: "#4fd1c5", OSX: "#e5e7eb" };
+const osSets = (s, extra = {}) => Object.entries(s.series).sort(([a], [b]) => a.localeCompare(b))
+  .map(([k, v]) => ({ label: k === "OSX" ? "macOS" : k, data: v, color: OS_COLOR[k] || "#969cab", ...extra }));
+
+async function stability() {
+  const g = gen;
+  const [crash, srv, rate, rateOs, mem] = await Promise.all([
+    metric("ClientCrashCount", { dim: "OperatingSystem" }), metric("ServerCrashCount"), metric("ClientCrashRate15m"),
+    metric("ClientCrashRate15m", { dim: "OperatingSystem" }), metric("ClientMemoryUsageAvg", { dim: "OperatingSystem" })]);
+  if (g !== gen) return;
+  $("perf").dataset.empty = ![crash, srv, rate, mem].some(a => a.some(r => r.value));
+  applyBoxes();
+  // crashes are sparse (days without crashes have no row), so use every day any stability metric has
+  const times = [...new Set([...crash, ...srv, ...rate, ...mem].map(r => r.time))].sort(), labels = times.map(t => t.slice(5, 10));
+  const fill = s => { const m = {}; for (const r of s) (m[r.val] ??= {})[r.time] = r.value; return m; };
+  const byOs = (rows, zero) => ({ series: Object.fromEntries(Object.entries(fill(rows)).map(([k, m]) => [k, times.map(t => m[t] ?? (zero ? 0 : null))])) });
+  draw("cCrash", "bar", labels, [...osSets(byOs(crash, true)),
+    ...(srv.some(r => r.value) ? [{ label: "Server", data: times.map(t => at(srv, t) ?? 0), color: "#ff6e64" }] : [])],
+    { stack: true, y: { ticks: { precision: 0 } } });
+  draw("cCrashRate", "line", labels, [
+    { label: "All players", data: times.map(t => at(rate, t)), color: "#ff6e64", borderWidth: 3, fmt: pct },
+    ...osSets(byOs(rateOs), { borderDash: [5, 4], fmt: pct })],
+    { y: { ticks: { callback: v => (v * 100).toFixed(0) + " %" } } });
+  const gb = v => v == null ? "–" : (v / 1e9).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " GB";
+  draw("cMem", "line", labels, osSets(byOs(mem), { fmt: gb }), { y: { ticks: { callback: v => (v / 1e9).toFixed(1) + " GB" } } });
+}
+
+// funnels from LogOnboardingFunnelStepEvent / LogFunnelStepEvent, counted by Roblox over the whole period
+async function funnels() {
+  const g = gen;
+  $("funnelSpan").textContent = "(loading…)";
+  const res = await api("/api/funnels", span()).catch(e => ({ error: String(e) }));
+  if (g !== gen) return;
+  if (res.error) { $("funnelSpan").textContent = ""; $("funnels").innerHTML = `<div class="chart error">${esc(res.error)}</div>`; return; }
+  const list = Object.entries(res.funnels || {});
+  $("funnelSpan").textContent = `(${res.from} – ${res.to}, UTC days)`;
+  $("funnels").innerHTML = list.length ? list.map(([f, steps]) => {
+    const top = Math.max(1, ...steps.map(s => s.users || 0));
+    // rates are fractions; fall back to percent if Roblox ever sends 0–100
+    const scale = steps.some(s => [s.step_rate, s.churn, s.overall].some(v => v > 1)) ? 100 : 1;
+    const rate = v => v == null ? "–" : pct(v / scale);
+    return `<div class="chart"><h3>${esc(f)}</h3><table><thead><tr><th>Step</th><th class="users">Users</th><th>Step conversion</th>
+      <th>Churn</th><th>Total conversion</th></tr></thead><tbody>${steps.map(s => {
+        const w = ((s.users || 0) / top * 100).toFixed(1);
+        return `<tr><td>${s.name === s.step ? esc(s.step) : `${esc(s.step)}. ${esc(s.name)}`}</td>
+          <td class="users" style="background:linear-gradient(90deg, #ff8a0040 ${w}%, transparent ${w}%)">${num(s.users)}</td>
+          <td>${rate(s.step_rate)}</td><td>${rate(s.churn)}</td><td>${rate(s.overall)}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  }).join("") : `<div class="chart muted">No funnel data yet. Funnels show up here a day or two after your experience
+    logs steps with <code>AnalyticsService:LogOnboardingFunnelStepEvent</code> or <code>LogFunnelStepEvent</code>.</div>`;
+}
+
+async function hourly() {
+  const g = gen;
+  const [ti, tp, st] = await Promise.all([
+    metric("ThumbnailImpressions", { gran: "OneHour", dim: "ThumbnailAsset" }),
+    metric("ThumbnailQualifiedPlays", { gran: "OneHour", dim: "ThumbnailAsset" }),
+    api("/api/status")]);
+  if (g !== gen) return;
+  const vi = sum(ti), pl = sum(tp);
+  const ids = Object.keys({ ...vi, ...pl }).sort((a, b) => (vi[b] || 0) - (vi[a] || 0));
+  $("tThumb").tBodies[0].innerHTML = ids.length ? ids.map(k => `<tr><td><img class="tn" alt="" title="${esc(k)}" data-id="${esc(k)}"></td>
+      <td>${num(vi[k])}</td><td>${num(pl[k])}</td><td>${vi[k] ? pct((pl[k] || 0) / vi[k]) : "–"}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted">No data yet</td></tr>`;
+  if (ids.length) getJson("/api/thumbs?ids=" + ids.filter(k => /^\d+$/.test(k)).join(",")).then(urls => {
+    for (const img of $("tThumb").querySelectorAll("img[data-id]")) if (urls[img.dataset.id]) img.src = urls[img.dataset.id];
+  }).catch(console.error);
+  // code 2001 = Roblox has no data for this metric yet (e.g. performance with few players) – not worth showing
+  const errs = Object.entries(st.errors || {}).filter(([, v]) => !v.includes('"code":2001'));
+  $("errors").textContent = st.errors?.api_key ? st.errors.api_key
+    : errs.length ? "Metrics that could not be fetched: " + errs.map(([k, v]) => `${k} (${v.slice(0, 80)})`).join(" · ") : "";
+}
+
+// ItemSku "type:id" -> name, using the experience's labels (Settings): exact key first, then the type
+function prettify(sku) {
+  const L = game.labels || {};
+  if (L[sku]) return L[sku];
+  const [type, ...rest] = String(sku).split(":");
+  const id = rest.join(" · ").replace(/([a-z])([A-Z0-9])/g, "$1 $2");
+  return L[type] ? `${L[type]}${id ? " – " + id : ""}` : String(sku);
+}
+function table(id, rows, emptyText) {
+  $(id).tBodies[0].innerHTML = rows.length ? rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")
+    : `<tr><td colspan="3" class="muted">${esc(emptyText)}</td></tr>`;
+}
+async function economy() {
+  const g = gen;
+  const [amount, count, cat, wallet, flow, robux] = await Promise.all([
+    metric("EconomyTransactionAmount", { dim: "FlowType,ItemSku" }), metric("EconomyTransactionCount", { dim: "FlowType,ItemSku" }),
+    metric("EconomyTransactionAmount", { dim: "FlowType,CustomField1" }), metric("EconomyAverageWalletBalance"),
+    metric("EconomyTransactionAmount", { gran: "OneHour", dim: "FlowType" }), metric("ItemMonetizationRevenue", { dim: "ProductKey" })]);
+  if (g !== gen) return;
+  $("economy").dataset.empty = !(amount.length || count.length || cat.length || wallet.length || flow.length);
+  applyBoxes();
+  const A = sum(amount), C = sum(count);
+  const list = f => Object.keys({ ...A, ...C }).filter(k => k.startsWith(f + "|"))
+    .map(k => [prettify(k.slice(f.length + 1)), C[k] || 0, A[k] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 25)
+    .map(r => [r[0], num(r[1]), num(r[2])]);
+  table("tSink", list("Sink"), "No data yet (daily data lags 1–3 days)");
+  table("tSource", list("Source"), "No data yet (daily data lags 1–3 days)");
+  const K = sum(cat), cats = [...new Set(Object.keys(K).map(k => k.split("|")[1]))].sort();
+  draw("cCat", "bar", cats.map(prettify), [{ label: "In", data: cats.map(k => K["Source|" + k] || 0), color: "#3cc86e" },
+    { label: "Out", data: cats.map(k => K["Sink|" + k] || 0), color: "#ff6e64" }]);
+  const sW = series(wallet), sF = series(flow, 13);
+  draw("cWallet", "line", sW.labels.length ? sW.labels : sF.labels,
+    sW.labels.length ? [{ label: "Average wallet", data: first(sW), fill: true }]
+      : Object.entries(sF.series).map(([k, v]) => ({ label: k === "Source" ? "In per hour" : k === "Sink" ? "Out per hour" : k, data: v })));
+  const R = sum(robux), L = game.labels || {};
+  table("tRobux", Object.entries(R).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+    const id = (String(k).match(/\d{6,}/) || [])[0];
+    return [L[k] || L[id] || k, num(v)];
+  }), "No Robux purchases yet");
+}
+
+// boxes switched off for this experience in Settings; a section with no boxes left is hidden too
+function applyBoxes() {
+  const off = new Set(game.hidden || []);
+  document.querySelectorAll("[data-box]").forEach(b => b.hidden = off.has(b.dataset.box));
+  document.querySelectorAll("#dash section").forEach(s => s.hidden = s.dataset.empty === "true"
+    || (s.id === "goalBox" && !game.has_key) || [...s.querySelectorAll("[data-box]")].every(b => b.hidden));
+}
+
+const KEYED = [daily, totals, engaged, ads, countries, funnels, economy, stability, hourly];
+// everything at once: the period totals may wait for Roblox, the rest comes from the local database
+const all = () => Promise.all([live, ...(game.has_key ? KEYED : [])].map(f => f().catch(console.error)));
+
+function select(universe) {
+  game = games.find(g => g.universe === universe) || games[0];
+  gen++;
+  const url = new URL(location); url.searchParams.set("game", game.universe); history.replaceState(null, "", url);
+  document.title = `${game.name} – statistics`;
+  $("title").innerHTML = `${esc(game.name)} <span>· statistics</span>`;
+  $("icon").hidden = !game.icon; if (game.icon) $("icon").src = game.icon;
+  $("gamePick").value = game.universe;
+  $("needsKey").hidden = !game.has_key;
+  $("noKey").hidden = game.has_key;
+  $("economy").dataset.empty = "true";
+  $("perf").dataset.empty = "true";
+  $("ads").dataset.empty = "true";
+  applyBoxes();
+  $("errors").textContent = "";
+  all();
+}
+
+async function start() {
+  const r = await fetch("/api/games");
+  if (r.status === 401) return location.replace("/admin?next=/");
+  games = await r.json();
+  if (!games.length) { $("noGames").hidden = false; $("updated").textContent = ""; return; }
+  $("dash").hidden = false;
+  const pick = $("gamePick");
+  pick.innerHTML = games.map(g => `<option value="${g.universe}">${esc(g.name)}</option>`).join("");
+  pick.hidden = games.length < 2;
+  pick.onchange = () => select(+pick.value);
+  select(+new URLSearchParams(location.search).get("game"));
+  setInterval(() => { slide(); live().catch(console.error); }, 60000);
+  setInterval(() => { slide(); if (game.has_key) KEYED.forEach(f => f().catch(console.error)); }, 5 * 60000);
+}
+
+function changeRange(key, from, to) {
+  setRange(key, from, to);
+  $("custom").hidden = true;
+  gen++;
+  if (game) all();
+}
+const dateVal = ms => isoT(ms).slice(0, 10);
+document.querySelectorAll(".range button[data-r]").forEach(b => b.onclick = () => {
+  if (b.dataset.r !== "custom") return changeRange(b.dataset.r);
+  const f = $("custom");
+  f.hidden = !f.hidden;
+  if (f.hidden) return;
+  $("cFrom").value = dateVal(range.from);
+  $("cTo").value = dateVal(Math.min(range.to, Date.now()) - 1);
+  $("cFrom").max = $("cTo").max = dateVal(Date.now());
+  $("cErr").textContent = "";
+  $("cFrom").focus();
+});
+// custom dates are whole UTC days, like Roblox's daily data
+$("custom").onsubmit = e => {
+  e.preventDefault();
+  const from = Date.parse($("cFrom").value), to = Date.parse($("cTo").value) + DAY;
+  if (!(from < to)) return $("cErr").textContent = "The start must be on or before the end.";
+  if (to - from > 400 * DAY) return $("cErr").textContent = "Choose at most 400 days.";
+  changeRange("custom", from, to);
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("custom").hidden = true; });
+document.addEventListener("click", e => { if (!e.target.closest(".range")) $("custom").hidden = true; });
+{
+  const p = new URLSearchParams(location.search), key = p.get("range");
+  const from = Date.parse(p.get("from")), to = Date.parse(p.get("to")) + DAY;
+  if (key === "custom" && from < to) setRange("custom", from, to);
+  else setRange(["1", "7", "30", "90"].includes(key) ? key : "30");
+}
+start();
+</script>
+</body>
+</html>

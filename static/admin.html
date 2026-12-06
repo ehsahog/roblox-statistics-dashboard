@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Roblox Stats">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" href="/icons/favicon-32.png?v=2">
+<link rel="manifest" href="/manifest.webmanifest?v=2">
+<title>Settings – Roblox Statistics Dashboard</title>
+<style>
+  :root { --bg:#0b0c0f; --card:#16181e; --line:#262a33; --text:#eceef3; --muted:#969cab; --accent:#ff8a00;
+          --green:#3cc86e; --red:#ff6e64; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color:var(--accent); }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:18px 20px 6px; max-width:900px; margin:0 auto; }
+  h1 { margin:0; font-size:22px; }
+  h1 span { color:var(--accent); }
+  header nav { margin-left:auto; display:flex; gap:12px; align-items:center; }
+  main { padding:8px 16px 40px; max-width:900px; margin:0 auto; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:26px 4px 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+  .narrow { max-width:400px; margin:60px auto; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; background:#0f1115; color:var(--text); border:1px solid var(--line); border-radius:8px;
+          padding:8px 10px; font:inherit; }
+  textarea { font-family:ui-monospace, Consolas, monospace; font-size:13px; min-height:120px; }
+  button { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 12px;
+           cursor:pointer; font:inherit; }
+  button.primary { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+  button.danger { color:var(--red); }
+  button:disabled { opacity:.5; cursor:default; }
+  .buttons { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .game { display:flex; gap:12px; align-items:flex-start; }
+  .game img { width:56px; height:56px; border-radius:10px; background:#222; flex:none; }
+  .game .info { flex:1; min-width:0; }
+  .game h3 { margin:0; font-size:17px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .ok { color:var(--green); font-size:13px; }
+  .bad { color:var(--red); font-size:13px; }
+  .msg { min-height:1.3em; margin-top:8px; }
+  details { margin-top:10px; }
+  summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  ol { padding-left:20px; margin:6px 0; }
+  li { margin:3px 0; }
+  code { background:#0f1115; border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size:13px; }
+  .paused { opacity:.6; }
+  .boxes { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:4px 16px; }
+  .boxes h4 { grid-column:1 / -1; margin:12px 0 2px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+  .boxes label { display:flex; gap:8px; align-items:center; margin:0; color:var(--text); font-size:14px; cursor:pointer; }
+  .boxes input { width:auto; margin:0; accent-color:var(--accent); }
+  label.check { display:flex; gap:8px; align-items:center; color:var(--text); font-size:15px; cursor:pointer; margin-top:0; }
+  label.check input { width:auto; margin:0; accent-color:var(--accent); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Roblox <span>Statistics</span> · settings</h1>
+  <nav><a href="/">Dashboard</a><button id="logout" hidden>Log out</button></nav>
+</header>
+
+<main>
+  <form class="card narrow" id="loginView" hidden>
+    <h2 style="margin-top:0">Log in</h2>
+    <label for="loginPw">Admin password</label>
+    <input type="password" id="loginPw" autocomplete="current-password" required autofocus>
+    <div class="buttons"><button class="primary">Log in</button></div>
+    <div class="msg bad" id="loginMsg"></div>
+    <p class="muted">First time? The default password is in the README and in the server log. You will be asked to change it.</p>
+  </form>
+
+  <form class="card narrow" id="changeView" hidden>
+    <h2 style="margin-top:0" id="changeTitle">Change password</h2>
+    <p class="muted" id="changeForced" hidden>You are using the default password. Choose a new one before you continue.</p>
+    <label for="pwCurrent">Current password</label>
+    <input type="password" id="pwCurrent" autocomplete="current-password" required>
+    <label for="pwNew">New password (at least 8 characters)</label>
+    <input type="password" id="pwNew" autocomplete="new-password" minlength="8" required>
+    <label for="pwAgain">New password again</label>
+    <input type="password" id="pwAgain" autocomplete="new-password" minlength="8" required>
+    <div class="buttons"><button class="primary">Save password</button><button type="button" id="changeCancel" hidden>Cancel</button></div>
+    <div class="msg bad" id="changeMsg"></div>
+  </form>
+
+  <div id="adminView" hidden>
+    <h2>Experiences</h2>
+    <div id="games"></div>
+
+    <h2>Add an experience</h2>
+    <form class="card" id="addForm">
+      <label for="addText">Link to the experience, place ID or universe ID</label>
+      <input id="addText" placeholder="https://www.roblox.com/games/1234567890/My-Game" required>
+      <label for="addKeyPick">Open Cloud API key</label>
+      <select id="addKeyPick"></select>
+      <div id="addNewKey" hidden>
+        <label for="addKeyName">Name for the new key</label>
+        <input id="addKeyName" placeholder="e.g. My group's analytics key">
+        <label for="addKey">API key</label>
+        <input id="addKey" type="password" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="buttons"><button class="primary">Add</button></div>
+      <div class="msg" id="addMsg"></div>
+      <p class="muted">Without an API key only live data (players online, visits, favorites, votes) is collected.</p>
+    </form>
+
+    <h2>API keys</h2>
+    <div id="keys"></div>
+    <form class="card" id="keyForm">
+      <p class="muted" style="margin-top:0">One key can cover several experiences, as long as they have the same owner
+        (you, or the same group). Experiences owned by different groups need separate keys.</p>
+      <label for="keyName">Name</label>
+      <input id="keyName" placeholder="e.g. My group's analytics key" required>
+      <label for="keyValue">API key</label>
+      <input id="keyValue" type="password" autocomplete="off" spellcheck="false" required>
+      <div class="buttons"><button class="primary">Save key</button></div>
+      <div class="msg" id="keyMsg"></div>
+      <details>
+        <summary>How do I create an API key?</summary>
+        <ol>
+          <li>Open <a href="https://create.roblox.com/dashboard/credentials" target="_blank" rel="noopener">Creator Hub → Open Cloud → API Keys</a>
+            (for a group-owned experience, switch to the group first) and click <b>Create API Key</b>.</li>
+          <li>Under <b>Access Permissions</b>, add the API system <b>universe.analytics</b>, select one or more experiences and tick <b>read</b>.</li>
+          <li>Under <b>Security</b>, add the server's public IP address, or <code>0.0.0.0/0</code> to allow any address.</li>
+          <li>Set an expiration date if you want one, save, copy the key and paste it here.</li>
+        </ol>
+        <p class="muted">The key is stored in the database on this server and is never sent back to the browser.
+          Only the last four characters are shown.</p>
+      </details>
+    </form>
+
+    <h2>Dashboard access</h2>
+    <div class="card">
+      <label class="check"><input type="checkbox" id="private"> Require login to view the dashboard</label>
+      <p class="muted">Off: anyone who can reach this server can see the statistics (not the settings or the keys).
+        On: the dashboard and its <code>/api/*</code> endpoints need this admin login or the read token below.</p>
+      <h3 style="margin:14px 0 2px;font-size:15px">Read token</h3>
+      <p class="muted" style="margin-top:2px">For Home Assistant and other tools while login is required. Send it as the header
+        <code>Authorization: Bearer &lt;token&gt;</code>. It is shown once; create a new one if you lose it.</p>
+      <div class="muted" id="tokenState"></div>
+      <div id="tokenShow" hidden><code id="tokenValue" style="word-break:break-all;user-select:all"></code></div>
+      <div class="buttons"><button id="tokenNew">Create token</button><button id="tokenDel" class="danger" hidden>Delete token</button></div>
+      <div class="msg" id="accessMsg"></div>
+    </div>
+
+    <h2>Account</h2>
+    <div class="card"><button id="showChange">Change admin password</button></div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function post(url, body = {}) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== "/api/login") { show("login"); throw new Error("Not logged in"); }
+  if (r.status === 403 && data.must_change) { show("change", true); throw new Error(data.error); }
+  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+}
+function show(view, forced = false) {
+  $("loginView").hidden = view !== "login";
+  $("changeView").hidden = view !== "change";
+  $("adminView").hidden = view !== "admin";
+  $("logout").hidden = view === "login";
+  $("changeForced").hidden = !forced;
+  $("changeCancel").hidden = forced;
+  if (view === "change") { $("changeView").reset(); $("changeMsg").textContent = ""; $("pwCurrent").focus(); }
+  if (view === "login") $("loginPw").focus();
+  if (view === "admin") {
+    // came here from a dashboard that needs a login: go back to it
+    const next = new URLSearchParams(location.search).get("next");
+    if (next === "/") return location.replace("/");
+    loadGames(); loadAccess();
+  }
+}
+
+function showAccess(a) {
+  $("private").checked = a.private;
+  $("tokenState").textContent = a.has_token ? "A read token exists." : "No read token yet.";
+  $("tokenNew").textContent = a.has_token ? "Replace token" : "Create token";
+  $("tokenDel").hidden = !a.has_token;
+}
+async function loadAccess() {
+  const r = await fetch("/api/admin/access");
+  if (r.ok) showAccess(await r.json());
+}
+const msg = (el, text, ok) => { el.textContent = text || ""; el.className = "msg " + (ok ? "ok" : "bad"); };
+const when = iso => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
+const labelsToText = L => Object.entries(L || {}).map(([k, v]) => `${k} = ${v}`).join("\n");
+function textToLabels(t) {
+  const out = {};
+  for (const line of t.split("\n")) {
+    const i = line.indexOf("=");
+    if (i > 0 && line.slice(0, i).trim()) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return out;
+}
+
+let keys = [];
+const keyOptions = (selected, extra) => extra.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")
+  + keys.map(k => `<option value="${k.id}" ${k.id === selected ? "selected" : ""}>${esc(k.name)} (${esc(k.hint)})</option>`).join("");
+
+// the dashboard's boxes, read from its own HTML (data-box) so the list never goes stale: [[section, [[id, name]]]]
+let boxList = null;
+async function dashboardBoxes() {
+  if (boxList) return boxList;
+  const doc = new DOMParser().parseFromString(await (await fetch("/")).text(), "text/html");
+  boxList = [...doc.querySelectorAll("#dash section")].map(s => [s.querySelector("h2").firstChild.textContent.trim(),
+    [...s.querySelectorAll("[data-box]")].map(b => [b.dataset.box, b.dataset.name || b.querySelector("h3")?.textContent || b.dataset.box])]);
+  return boxList;
+}
+
+async function loadGames() {
+  const r = await fetch("/api/admin/games");
+  if (r.status === 401) return show("login");
+  if (r.status === 403) return show("change", true);
+  const games = await r.json();
+  keys = await (await fetch("/api/admin/keys")).json();
+  $("games").innerHTML = games.length ? "" : `<div class="card muted">No experiences yet – add one below.</div>`;
+  const boxes = await dashboardBoxes();
+  for (const g of games) $("games").append(gameCard(g, boxes));
+  $("keys").innerHTML = keys.length ? "" : `<div class="card muted">No API keys saved yet.</div>`;
+  for (const k of keys) $("keys").append(keyCard(k));
+  const pick = $("addKeyPick"), was = pick.value;
+  pick.innerHTML = keyOptions(null, [...(keys.length ? [["auto", "Automatic – try the saved keys"]] : []), ["new", "Add a new key…"], ["none", "No key (live data only)"]]);
+  if ([...pick.options].some(o => o.value === was)) pick.value = was;
+  $("addNewKey").hidden = pick.value !== "new";
+}
+
+function keyCard(k) {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `
+    <h3 style="margin:0;font-size:16px">${esc(k.name)} <span class="muted">${esc(k.hint)}</span></h3>
+    <div class="muted">Used by: ${k.games.length ? k.games.map(esc).join(", ") : "no experiences"}</div>
+    <div class="buttons"><button data-a="replace">Replace key</button><button data-a="delete" class="danger">Delete</button></div>
+    <form hidden>
+      <label>New value for “${esc(k.name)}”</label>
+      <input type="password" autocomplete="off" spellcheck="false" required>
+      <div class="buttons"><button class="primary">Save</button></div>
+    </form>
+    <div class="msg"></div>`;
+  const out = el.querySelector(".msg"), form = el.querySelector("form");
+  el.querySelector('[data-a="replace"]').onclick = () => { form.hidden = !form.hidden; form.querySelector("input").focus(); };
+  el.querySelector('[data-a="delete"]').onclick = async () => {
+    if (!confirm(`Delete the key “${k.name}”?${k.games.length ? " These experiences will only get live data until they get another key: " + k.games.join(", ") : ""}`)) return;
+    try { await post(`/api/admin/keys/${k.id}/delete`); loadGames(); } catch (e) { msg(out, e.message, false); }
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    try { await post(`/api/admin/keys/${k.id}`, { key: form.querySelector("input").value }); loadGames(); }
+    catch (err) { msg(out, err.message, false); }
+  };
+  return el;
+}
+
+function gameCard(g, boxes) {
+  const el = document.createElement("div");
+  el.className = "card" + (g.active ? "" : " paused");
+  const errs = Object.entries(g.errors || {});
+  el.innerHTML = `
+    <div class="game">
+      ${g.icon ? `<img src="${esc(g.icon)}" alt="">` : `<img alt="">`}
+      <div class="info">
+        <h3>${esc(g.name)}${g.active ? "" : ` <span class="muted">(paused)</span>`}</h3>
+        <div class="muted">Universe ${g.universe}${g.place_id ? ` · <a href="https://www.roblox.com/games/${g.place_id}" target="_blank" rel="noopener">open on Roblox</a>` : ""}
+          · <a href="/?game=${g.universe}">dashboard</a></div>
+        <div class="muted">API key: ${g.key_name ? `${esc(g.key_name)} (${esc(g.key_hint)})` : "none – live data only"}</div>
+        <div class="muted">Last fetch – live: ${when(g.status.live)} · hourly: ${when(g.status.hour)} · daily: ${when(g.status.day)}</div>
+        ${g.key_error ? `<div class="bad">${esc(g.key_error)}</div>` : ""}
+        ${errs.length ? `<details><summary>${errs.length} metric(s) could not be fetched</summary><div class="muted">${errs.map(([k, v]) => `<div><b>${esc(k)}</b>: ${esc(v)}</div>`).join("")}</div></details>` : ""}
+      </div>
+    </div>
+    <div class="buttons">
+      <button data-a="test" ${g.has_key ? "" : "disabled"}>Test key</button>
+      <button data-a="key">Change key</button>
+      <button data-a="active">${g.active ? "Pause" : "Resume"}</button>
+      <button data-a="boxes">Dashboard boxes</button>
+      <button data-a="labels">Labels</button>
+      <button data-a="delete" class="danger">Remove</button>
+    </div>
+    <form data-f="key" hidden>
+      <label>API key for this experience</label>
+      <select>${keyOptions(g.key_id, [["none", "No key (live data only)"], ["new", "Add a new key…"]])}</select>
+      <div data-new hidden>
+        <label>Name for the new key</label><input data-name placeholder="e.g. My group's analytics key">
+        <label>API key</label><input data-key type="password" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="buttons"><button class="primary">Save</button></div>
+    </form>
+    <form data-f="boxes" hidden>
+      <label>Boxes shown on the dashboard for this experience</label>
+      <div class="boxes">${boxes.map(([sec, bs]) => `<h4>${esc(sec)}</h4>` + bs.map(([id, name]) =>
+        `<label><input type="checkbox" value="${esc(id)}" ${(g.hidden || []).includes(id) ? "" : "checked"}>${esc(name)}</label>`).join("")).join("")}</div>
+      <div class="buttons"><button class="primary">Save boxes</button><button type="button" data-all>Show all</button></div>
+    </form>
+    <form data-f="labels" hidden>
+      <label>Labels – one per line as <code>key = name</code>. Keys can be Robux product IDs (for the Robux table)
+        or ItemSku values / their type prefix from your economy events (e.g. <code>shop = Shop</code> turns <code>shop:sword</code> into “Shop – sword”).</label>
+      <textarea spellcheck="false">${esc(labelsToText(g.labels))}</textarea>
+      <div class="buttons"><button class="primary">Save labels</button></div>
+    </form>
+    <div class="msg"></div>`;
+  const out = el.querySelector(".msg");
+  const run = async (fn, okText) => {
+    msg(out, "Working…", true);
+    try { const r = await fn(); msg(out, r?.test ? r.test.text : (r?.text || okText), r?.test ? r.test.ok : (r?.ok ?? true)); return r; }
+    catch (e) { msg(out, e.message, false); }
+  };
+  const base = `/api/admin/games/${g.universe}`;
+  el.querySelector('[data-a="test"]').onclick = () => run(() => post(base + "/test"));
+  const keyForm = el.querySelector('[data-f="key"]'), keySel = keyForm.querySelector("select");
+  if (!g.key_id) keySel.value = "none";
+  keySel.onchange = () => keyForm.querySelector("[data-new]").hidden = keySel.value !== "new";
+  el.querySelector('[data-a="key"]').onclick = () => { keyForm.hidden = !keyForm.hidden; };
+  const boxForm = el.querySelector('[data-f="boxes"]'), checks = [...boxForm.querySelectorAll("input")];
+  el.querySelector('[data-a="boxes"]').onclick = () => { boxForm.hidden = !boxForm.hidden; };
+  boxForm.querySelector("[data-all]").onclick = () => checks.forEach(c => c.checked = true);
+  boxForm.onsubmit = async e => {
+    e.preventDefault();
+    const r = await run(() => post(base, { hidden: checks.filter(c => !c.checked).map(c => c.value) }), "Boxes saved");
+    if (r) g.hidden = r.hidden;
+  };
+  el.querySelector('[data-a="labels"]').onclick = () => { const f = el.querySelector('[data-f="labels"]'); f.hidden = !f.hidden; };
+  el.querySelector('[data-a="active"]').onclick = async () => { if (await run(() => post(base, { active: !g.active }))) loadGames(); };
+  el.querySelector('[data-a="delete"]').onclick = async () => {
+    if (!confirm(`Remove “${g.name}” and all of its collected data? This cannot be undone. (Use Pause to keep the data.)`)) return;
+    if (await run(() => post(base + "/delete"))) loadGames();
+  };
+  keyForm.onsubmit = async e => {
+    e.preventDefault();
+    const r = await run(() => post(base, { key: keySel.value, new_key: keyForm.querySelector("[data-key]").value,
+      new_key_name: keyForm.querySelector("[data-name]").value }), "Saved – only live data will be collected");
+    if (r) setTimeout(loadGames, 2500);
+  };
+  el.querySelector('[data-f="labels"]').onsubmit = async e => {
+    e.preventDefault();
+    await run(() => post(base, { labels: textToLabels(e.target.querySelector("textarea").value) }), "Labels saved");
+  };
+  return el;
+}
+
+$("loginView").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const r = await post("/api/login", { password: $("loginPw").value });
+    $("loginPw").value = "";
+    show(r.must_change ? "change" : "admin", r.must_change);
+  } catch (err) { msg($("loginMsg"), err.message, false); }
+};
+$("changeView").onsubmit = async e => {
+  e.preventDefault();
+  if ($("pwNew").value !== $("pwAgain").value) return msg($("changeMsg"), "The new passwords do not match", false);
+  try { await post("/api/password", { current: $("pwCurrent").value, new: $("pwNew").value }); show("admin"); }
+  catch (err) { msg($("changeMsg"), err.message, false); }
+};
+$("changeCancel").onclick = () => show("admin");
+$("private").onchange = async () => {
+  try { showAccess(await post("/api/admin/access", { private: $("private").checked }));
+    msg($("accessMsg"), $("private").checked ? "The dashboard now needs a login." : "The dashboard is public again.", true); }
+  catch (e) { msg($("accessMsg"), e.message, false); }
+};
+$("tokenNew").onclick = async () => {
+  if (!$("tokenDel").hidden && !confirm("Replace the read token? Tools using the old one stop working.")) return;
+  try {
+    const r = await post("/api/admin/access/token");
+    showAccess(r); $("tokenValue").textContent = r.token; $("tokenShow").hidden = false;
+    msg($("accessMsg"), "Copy the token now – it is not shown again.", true);
+  } catch (e) { msg($("accessMsg"), e.message, false); }
+};
+$("tokenDel").onclick = async () => {
+  if (!confirm("Delete the read token? Tools using it stop working while login is required.")) return;
+  try { showAccess(await post("/api/admin/access/token/delete")); $("tokenShow").hidden = true; msg($("accessMsg"), "Token deleted.", true); }
+  catch (e) { msg($("accessMsg"), e.message, false); }
+};
+$("showChange").onclick = () => show("change");
+$("logout").onclick = async () => { await post("/api/logout"); show("login"); };
+$("addForm").onsubmit = async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector("button"); btn.disabled = true;
+  const choice = $("addKeyPick").value;
+  msg($("addMsg"), choice === "auto" ? "Looking up the experience and trying the saved keys…" : "Looking up the experience…", true);
+  try {
+    const r = await post("/api/admin/games", { text: $("addText").value, key: choice,
+      new_key: $("addKey").value, new_key_name: $("addKeyName").value });
+    e.target.reset();
+    msg($("addMsg"), r.test ? r.test.text : choice === "auto"
+      ? "Added, but none of the saved keys work for this experience – only live data is collected. Add a key under the experience."
+      : "Added – only live data is collected until you add an API key.", r.test ? r.test.ok : choice !== "auto");
+    loadGames();
+  } catch (err) { msg($("addMsg"), err.message, false); }
+  btn.disabled = false;
+};
+$("addKeyPick").onchange = () => $("addNewKey").hidden = $("addKeyPick").value !== "new";
+$("keyForm").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await post("/api/admin/keys", { name: $("keyName").value, key: $("keyValue").value });
+    e.target.reset(); msg($("keyMsg"), "Key saved – choose it under an experience, or pick Automatic when adding one.", true);
+    loadGames();
+  } catch (err) { msg($("keyMsg"), err.message, false); }
+};
+
+fetch("/api/me").then(r => r.json()).then(me =>
+  show(!me.logged_in ? "login" : me.must_change ? "change" : "admin", me.must_change));
+</script>
+</body>
+</html>

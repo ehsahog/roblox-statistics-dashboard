@@ -1,0 +1,27 @@
+# Roblox Statistics Dashboard
+#   docker compose up -d
+# then open http://<host>:8080/admin (default password "admin", you must change it at first login).
+# Optional settings go in a .env file next to this file, see README.md.
+# To build from source instead of using the published image:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+
+services:
+  dashboard:
+    image: "ghcr.io/ehsahog/roblox-statistics-dashboard:${IMAGE_TAG:-latest}"
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - data:/app/data
+    environment:
+      TZ: "${TZ:-UTC}"
+      LIVE_MIN: "${LIVE_MIN:-2}"
+      HOUR_MIN: "${HOUR_MIN:-15}"
+      DAY_MIN: "${DAY_MIN:-60}"
+      # Optional: add one experience at first start (later, manage everything under /admin)
+      UNIVERSE_ID: "${UNIVERSE_ID:-}"
+      ROBLOX_API_KEY: "${ROBLOX_API_KEY:-}"
+
+volumes:
+  data:
+    name: "${DATA_VOLUME:-roblox-stats-data}"
